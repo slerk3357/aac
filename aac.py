@@ -43,13 +43,43 @@ REL_CONTEST_INFO_FILE = Path(".aac") / "contest_information.pkl"
 MAX_RETRY = 10
 WORKERS = max(1, os.cpu_count() - 1)
 
+
+def load_env(env_file):
+    """Load KEY=VALUE lines from env_file into os.environ (existing vars take precedence)."""
+    if not env_file.is_file():
+        return
+    for line in env_file.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip().removeprefix("export ").strip()
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+            value = value[1:-1]
+        os.environ.setdefault(key, value)
+
+
+def env_path(key):
+    """Return the path in environment variable key, expanding ~ and $VAR, or None if unset."""
+    value = os.environ.get(key)
+    if not value:
+        return None
+    return Path(os.path.expandvars(os.path.expanduser(value)))
+
+
+load_env(SCRIPT_DIR / ".env")
+
 # v=v=v=v=v=v=v=v=v=v=v=v=v=v=v=v=v=v=v=v=v=v=v=v=v=v=v=v=v=v=v=v=v
 # =v=v= BEGIN SETTING =v=v=v=v=v=v=v=v=v=v=v=v=v=v=v=v=v=v=v=v=v=v=
 # v=v=v=v=v=v=v=v=v=v=v=v=v=v=v=v=v=v=v=v=v=v=v=v=v=v=v=v=v=v=v=v=v
 
 # Compile command for C or C++ (e.g. "gcc", "clang")
 # -o option should not be included
+# Include directory is read from AAC_INCLUDE_DIR in .env (see .env.example)
 COMPILE_CMD = ["g++", "-O0", "-std=gnu++23"]
+if (INCLUDE_DIR := env_path("AAC_INCLUDE_DIR")) is not None:
+    COMPILE_CMD += ["-I", INCLUDE_DIR.as_posix()]
 # Submission language ID for AtCoder
 # Below is a list of C or C++ IDs.
 # - 6013 C23 (Clang 21.1.0)

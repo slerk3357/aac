@@ -1,2 +1,6 @@
 tmp.*
 .DS_Store
+
+.env
+
+.aac_login_info.pkl
